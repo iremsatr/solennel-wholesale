@@ -17,7 +17,9 @@ header p{max-width:62ch;margin:14px 0 0}
 input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);min-height:44px;padding:0 12px;width:100%}
 #cols{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
 button{font:inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;flex:none}
-button[aria-pressed=true],#copy{background:var(--acc);color:var(--on);border-color:var(--acc)}
+#sum{margin-right:auto}@media(max-width:600px){#bar .w{flex-wrap:wrap}#sum{flex:1 0 100%}#bar #copy,#bar #mail{flex:1;justify-content:center}}
+#mail{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--acc);text-decoration:none;flex:none;box-sizing:border-box}#mail[aria-disabled=true]{opacity:.5;pointer-events:none}
+button[aria-pressed=true],#mail{background:var(--acc);color:var(--on);border-color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(168px,45%),1fr));gap:14px}
 article{background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column}
@@ -36,7 +38,7 @@ article{background:var(--card);border:1px solid var(--line);display:flex;flex-di
 <header><div class="w"><h1>Solennel wholesale catalogue</h1><p>Handcrafted 925 sterling silver from our workshop in Istanbul, since 1996. Prices are wholesale prices in euros per piece. You get 5% off your first order. Valid until 31 January 2027.</p></div></header>
 <main class="w"><div class="tools"><input id="q" type="search" aria-label="Search products" placeholder="Search by name or reference"><div id="cols" role="group" aria-label="Collections"></div></div>
 <p id="count" aria-live="polite">Loading the catalogue…</p><div id="list"></div>
-<section id="order"><h2>Your order</h2><p>Add quantities above, then copy this text into an email to irem.satir@solennel.co.</p><textarea id="out" readonly aria-label="Order text"></textarea></section>
+<section id="order"><h2>Your order</h2><p>Add quantities above, then press “Email order”. Your email program opens with the order filled in, addressed to <a href="mailto:irem.satir@solennel.co">irem.satir@solennel.co</a>. You can also copy the text below and send it yourself.</p><textarea id="out" readonly aria-label="Order text"></textarea></section>
 <section><h2>Wholesale terms</h2><div class="terms">
 <div><b>Minimum order</b>€300 for a first order, €200 for reorders, at least 3 pieces per model.</div>
 <div><b>First order</b>5% off the prices shown. We take it off on the proforma invoice.</div>
@@ -46,7 +48,7 @@ article{background:var(--card);border:1px solid var(--line);display:flex;flex-di
 <div><b>Shipping</b>DHL or UPS, paid by the buyer. Import duties and local taxes are not included.</div>
 <div><b>Silver price</b>If it moves sharply before you order, we confirm the price on the proforma invoice first.</div>
 <div><b>Returns</b>We replace damaged or faulty pieces.</div></div></section></main>
-<div id="bar"><div class="w"><span id="sum"></span><button id="copy">Copy order</button></div></div>
+<div id="bar"><div class="w"><span id="sum"></span><button id="copy">Copy order</button><a id="mail" role="button" href="mailto:irem.satir@solennel.co">Email order</a></div></div>
 <script>{
 const $=i=>document.getElementById(i),eur=n=>'€'+n.toFixed(2),K='solennel-order-1';
 let P=[],col='Birthstone collection',qty={};
@@ -55,7 +57,7 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.style.backgroundImage=`url(s${e.target.dataset.s}.webp)`;io.unobserve(e.target)}}),{rootMargin:'600px'});
 const order=()=>{const l=P.filter(p=>qty[p.ref]>0),t=l.reduce((a,p)=>a+p.w*qty[p.ref],0),n=l.reduce((a,p)=>a+qty[p.ref],0),few=l.filter(p=>qty[p.ref]<3).length;
  $('sum').textContent=n?`${n} pieces, ${eur(t)}`+(t<300?`. ${eur(300-t)} to the first-order minimum`:'')+(few?`. ${few} below 3 pieces`:''):'No pieces added yet';
- $('out').value=l.length?l.map(p=>`${p.ref}  ${p.name}  x${qty[p.ref]}  ${eur(p.w*qty[p.ref])}`).join('\n')+`\n\nTotal: ${eur(t)} (excluding shipping)\nIf this is your first order, 5% off: ${eur(t-Math.round(t*5)/100)}`:'';$('copy').disabled=!n;$('copy').style.opacity=n?1:.5};
+ $('out').value=l.length?l.map(p=>`${p.ref}  ${p.name}  x${qty[p.ref]}  ${eur(p.w*qty[p.ref])}`).join('\n')+`\n\nTotal: ${eur(t)} (excluding shipping)\nIf this is your first order, 5% off: ${eur(t-Math.round(t*5)/100)}`:'';mailto(l,n,t);$('copy').disabled=!n;$('copy').style.opacity=n?1:.5};
 const draw=()=>{const s=$('q').value.trim().toLowerCase(),r=P.filter(p=>s?(p.name+' '+p.ref+' '+p.col).toLowerCase().includes(s):p.col===col);
  $('count').textContent=s?`${r.length} products match`:`${col}: ${r.length} products`;
  [...$('cols').children].forEach(b=>b.setAttribute('aria-pressed',!s&&b.textContent===col));
@@ -66,6 +68,16 @@ const draw=()=>{const s=$('q').value.trim().toLowerCase(),r=P.filter(p=>s?(p.nam
   i.oninput=()=>{const v=Math.max(0,Math.floor(+i.value||0));if(v)qty[p.ref]=v;else delete qty[p.ref];try{localStorage.setItem(K,JSON.stringify(qty))}catch{}chk();order()};chk();
   l.append(i,w);b.append(n,el('small','',p.ref+(p.mto?', made to order':'')),el('strong','',eur(p.w)));if(p.rrp)b.append(el('small','','Our online price '+eur(p.rrp)));b.append(l);a.append(h,b);return a}))};
 $('q').oninput=draw;
+// Mail programs cut long mailto links, so a long order is shortened to refs, and a very long one is copied for pasting.
+const TO='irem.satir@solennel.co',MAX=1800;let paste=false;
+function mailto(l,n,t){const m=$('mail');m.setAttribute('aria-disabled',!n);m.tabIndex=n?0:-1;
+ const link=b=>`mailto:${TO}?subject=${encodeURIComponent('Wholesale order, '+n+' pieces')}&body=${encodeURIComponent(b.replace(/\n/g,'\r\n'))}`;
+ const wrap=x=>`Hello Solennel,\n\nI would like to order:\n\n${x}\n\nShop name: \nDelivery address: \nFinish (Silver, Gold or Rose Gold): \n`;
+ let u=link(wrap($('out').value));paste=false;
+ if(u.length>MAX)u=link(wrap(l.map(p=>`${p.ref} x${qty[p.ref]}`).join('\n')+`\n\nTotal: ${eur(t)} (excluding shipping)`));
+ if(u.length>MAX){paste=true;u=link(wrap('(The order list is copied. Please paste it here.)'))}
+ m.href=n?u:'mailto:'+TO}
+$('mail').onclick=()=>{if(paste)navigator.clipboard.writeText($('out').value).catch(()=>{$('out').focus();$('out').select()})};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied'}catch{$('out').focus();$('out').select();$('copy').textContent='Select and copy'}setTimeout(()=>$('copy').textContent='Copy order',2500)};
 fetch('products.json').then(r=>r.json()).then(d=>{P=d;$('cols').append(...[...new Set(P.map(p=>p.col))].map(c=>{const b=el('button','',c);b.onclick=()=>{col=c;$('q').value='';draw()};return b}));draw();order()}).catch(()=>$('count').textContent='The catalogue could not load. Please reload the page.');
 }</script></body></html>
