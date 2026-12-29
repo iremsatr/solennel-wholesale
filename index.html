@@ -27,8 +27,7 @@ article{background:var(--card);border:1px solid var(--line);display:flex;flex-di
 .b{padding:10px 12px 12px;display:grid;gap:4px;flex:1;align-content:start}
 .b a{color:inherit;font-weight:500;line-height:1.25}
 .b small{color:var(--mute);font-size:14px}.b strong{font-size:20px;font-weight:600}
-.b label{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:14px;padding-top:6px}.b input{width:72px}.warn{white-space:nowrap}
-.warn{color:light-dark(#9A3412,#FDBA74);font-size:14px}
+.b label{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:14px;padding-top:6px}.b input{width:72px}
 .terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:18px 32px;margin-top:18px}
 .terms b{display:block;font-weight:600}section{padding-block:44px}
 #bar{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
@@ -40,7 +39,7 @@ article{background:var(--card);border:1px solid var(--line);display:flex;flex-di
 <p id="count" aria-live="polite">Loading the catalogue…</p><div id="list"></div>
 <section id="order"><h2>Your order</h2><p>Add quantities above, then press “Email order”. Your email program opens with the order filled in, addressed to <a href="mailto:irem.satir@solennel.co">irem.satir@solennel.co</a>. You can also copy the text below and send it yourself.</p><textarea id="out" readonly aria-label="Order text"></textarea></section>
 <section><h2>Wholesale terms</h2><div class="terms">
-<div><b>Minimum order</b>€300 for a first order, €200 for reorders, at least 3 pieces per model.</div>
+<div><b>Minimum order</b>€300 for a first order, €200 for reorders. You can order any number of each piece.</div>
 <div><b>First order</b>5% off the prices shown. We take it off on the proforma invoice.</div>
 <div><b>Payment</b>In advance. Details are on the proforma invoice.</div>
 <div><b>Production</b>Standard pieces leave our workshop in 3 to 5 working days. For made-to-order pieces we confirm the time with your order.</div>
@@ -55,18 +54,17 @@ let P=[],col='Birthstone collection',qty={};
 try{qty=JSON.parse(localStorage.getItem(K))||{}}catch{}
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.style.backgroundImage=`url(s${e.target.dataset.s}.webp)`;io.unobserve(e.target)}}),{rootMargin:'600px'});
-const order=()=>{const l=P.filter(p=>qty[p.ref]>0),t=l.reduce((a,p)=>a+p.w*qty[p.ref],0),n=l.reduce((a,p)=>a+qty[p.ref],0),few=l.filter(p=>qty[p.ref]<3).length;
- $('sum').textContent=n?`${n} pieces, ${eur(t)}`+(t<300?`. ${eur(300-t)} to the first-order minimum`:'')+(few?`. ${few} below 3 pieces`:''):'No pieces added yet';
+const order=()=>{const l=P.filter(p=>qty[p.ref]>0),t=l.reduce((a,p)=>a+p.w*qty[p.ref],0),n=l.reduce((a,p)=>a+qty[p.ref],0);
+ $('sum').textContent=n?`${n} pieces, ${eur(t)}`+(t<300?`. ${eur(300-t)} to the first-order minimum`:''):'No pieces added yet';
  $('out').value=l.length?l.map(p=>`${p.ref}  ${p.name}  x${qty[p.ref]}  ${eur(p.w*qty[p.ref])}`).join('\n')+`\n\nTotal: ${eur(t)} (excluding shipping)\nIf this is your first order, 5% off: ${eur(t-Math.round(t*5)/100)}`:'';mailto(l,n,t);$('copy').disabled=!n;$('copy').style.opacity=n?1:.5};
 const draw=()=>{const s=$('q').value.trim().toLowerCase(),r=P.filter(p=>s?(p.name+' '+p.ref+' '+p.col).toLowerCase().includes(s):p.col===col);
  $('count').textContent=s?`${r.length} products match`:`${col}: ${r.length} products`;
  [...$('cols').children].forEach(b=>b.setAttribute('aria-pressed',!s&&b.textContent===col));
- $('list').replaceChildren(...r.map(p=>{const a=el('article'),h=el('div','ph'),b=el('div','b'),n=el('a','',p.name),l=el('label','','Qty'),i=el('input'),w=el('span','warn');
+ $('list').replaceChildren(...r.map(p=>{const a=el('article'),h=el('div','ph'),b=el('div','b'),n=el('a','',p.name),l=el('label','','Qty'),i=el('input');
   h.dataset.s=Math.floor(p.i/50);const j=p.i%50;h.style.backgroundPosition=`${j%10/9*100}% ${Math.floor(j/10)/4*100}%`;h.role='img';h.ariaLabel=p.name;io.observe(h);
   n.href=p.url;n.target='_blank';n.rel='noopener';i.type='number';i.min=0;i.inputMode='numeric';i.id='q-'+p.ref;i.value=qty[p.ref]||'';i.setAttribute('aria-label','Quantity, '+p.name);
-  const chk=()=>w.textContent=qty[p.ref]>0&&qty[p.ref]<3?'Min. 3':'';
-  i.oninput=()=>{const v=Math.max(0,Math.floor(+i.value||0));if(v)qty[p.ref]=v;else delete qty[p.ref];try{localStorage.setItem(K,JSON.stringify(qty))}catch{}chk();order()};chk();
-  l.append(i,w);b.append(n,el('small','',p.ref+(p.mto?', made to order':'')),el('strong','',eur(p.w)));if(p.rrp)b.append(el('small','','Our online price '+eur(p.rrp)));b.append(l);a.append(h,b);return a}))};
+  i.oninput=()=>{const v=Math.max(0,Math.floor(+i.value||0));if(v)qty[p.ref]=v;else delete qty[p.ref];try{localStorage.setItem(K,JSON.stringify(qty))}catch{}order()};
+  l.append(i);b.append(n,el('small','',p.ref+(p.mto?', made to order':'')),el('strong','',eur(p.w)));if(p.rrp)b.append(el('small','','Our online price '+eur(p.rrp)));b.append(l);a.append(h,b);return a}))};
 $('q').oninput=draw;
 // Mail programs cut long mailto links, so a long order is shortened to refs, and a very long one is copied for pasting.
 const TO='irem.satir@solennel.co',MAX=1800;let paste=false;
